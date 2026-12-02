@@ -1,8 +1,6 @@
 {
     "recommendations": [
         "bmewburn.vscode-intelephense-client",
-        "ms-python.python",
-        "ms-python.vscode-pylance",
         "qwtel.sqlite-viewer"
     ]
 }

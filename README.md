@@ -1,6 +1,6 @@
 # 🔐 Cyber Threat Reporting & Incident Tracking System
 
-A full-stack web-based **Cyber Threat Reporting & Incident Tracking System** developed with **PHP**, **Python (Flask)**, **SQLite**, **HTML5**, and **CSS3** to help citizens report and manage cyber threats efficiently.
+A full-stack web-based **Cyber Threat Reporting & Incident Tracking System** developed with **PHP**, **SQLite**, **HTML5**, and **CSS3** to help citizens report and manage cyber threats efficiently.
 
 ---
 
@@ -31,7 +31,7 @@ This system provides a friction-free, centralized incident reporting platform wh
 
 ## 🛠️ Technologies Used
 
-- **Backend**: PHP 8.x (PDO SQLite) *[Also available in Python 3.11 / Flask]*
+- **Backend**: PHP 8.x (PDO SQLite)
 - **Database**: SQLite3 (`cyber_reports.db`)
 - **Frontend**: HTML5, Modern CSS3 with Flexbox (Custom Dark Theme)
 - **Environment**: VS Code, Git, GitHub
@@ -39,8 +39,6 @@ This system provides a friction-free, centralized incident reporting platform wh
 ---
 
 ## ⚙️ How to Run This Project
-
-### 🌟 Option 1: Run with PHP (Recommended)
 
 1. Make sure **PHP** is installed on your computer.
 2. In the project folder, start the built-in PHP web server:
@@ -50,20 +48,8 @@ This system provides a friction-free, centralized incident reporting platform wh
 3. Open your browser and navigate to:
    - **Home / Report Form**: `http://127.0.0.1:5000`
    - **Track Report Status**: `http://127.0.0.1:5000/track.php`
-   - **Admin Login**: `http://127.0.0.1:5000/login.php`  
-     *(Admin: `admin` / Password: `12345`)*
+   - **Admin Login**: `http://127.0.0.1:5000/login.php`
    - **Admin Dashboard**: `http://127.0.0.1:5000/dashboard.php`
-
----
-
-### 🐍 Option 2: Run with Python (Flask)
-
-If you prefer to run the Python Flask version:
-```bash
-pip install -r requirements.txt
-python app.py
-```
-Open `http://127.0.0.1:5000` in your browser.
 
 ---
 

@@ -14,16 +14,6 @@
                 "reveal": "always",
                 "panel": "new"
             }
-        },
-        {
-            "label": "Run Flask App (Python)",
-            "type": "shell",
-            "command": ".\\venv\\Scripts\\python.exe app.py",
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "new"
-            }
         }
     ]
 }
