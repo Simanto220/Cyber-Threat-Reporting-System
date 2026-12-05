@@ -15,6 +15,20 @@ $status = trim($_GET['status'] ?? '');
 
 $pdo = getDB();
 
+$statsRow = $pdo->query("
+    SELECT
+        COUNT(*) AS total,
+        SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS pending,
+        SUM(CASE WHEN status = 'Resolved' THEN 1 ELSE 0 END) AS resolved,
+        SUM(CASE WHEN threat_level = 'High' THEN 1 ELSE 0 END) AS high_severity
+    FROM reports
+")->fetch();
+
+$totalCount = (int)($statsRow['total'] ?? 0);
+$pendingCount = (int)($statsRow['pending'] ?? 0);
+$resolvedCount = (int)($statsRow['resolved'] ?? 0);
+$highCount = (int)($statsRow['high_severity'] ?? 0);
+
 $query = "SELECT id, reporter_name, email, threat_type, threat_level, description, status, report_time, threat_url, evidence_file FROM reports WHERE 1=1";
 $params = [];
 
@@ -48,177 +62,229 @@ $reports = $stmt->fetchAll();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard</title>
-    <style>
-        body { margin:0; font-family:Arial, sans-serif; background:#0f172a; color:white; }
-        .container { width:95%; max-width:1300px; margin:auto; padding:25px; }
-        .box { background:#1e293b; padding:20px; border-radius:12px; margin-bottom:20px; box-shadow:0 5px 20px #000; }
-        h1, h2 { color:#38bdf8; margin-top:0; }
-        table { width:100%; border-collapse:collapse; margin-top:15px; font-size:14px; }
-        th { background:#2563eb; padding:10px; text-align:center; }
-        td { border:1px solid #475569; padding:8px; text-align:center; vertical-align:middle; }
-        input, select { padding:10px; border-radius:6px; border:none; margin:5px; background:#334155; color:white; font-size:14px; }
-        button, .btn {
-            display:inline-block;
-            background:#2563eb; color:white; padding:6px 12px;
-            border:none; border-radius:6px; text-decoration:none; cursor:pointer;
-            font-size:13px;
-            white-space:nowrap;
-        }
-        button:hover, .btn:hover { background:#1d4ed8; }
-        .action-btns {
-            display:flex;
-            gap:6px;
-            justify-content:center;
-            align-items:center;
-            flex-wrap:wrap;
-        }
-        .danger { background:#dc2626; }
-        .danger:hover { background:#b91c1c; }
-        .resolve { background:#16a34a; }
-        .resolve:hover { background:#15803d; }
-        .url-badge {
-            display:inline-block;
-            background:#0284c7;
-            color:white;
-            padding:4px 8px;
-            border-radius:4px;
-            text-decoration:none;
-            font-size:12px;
-            white-space:nowrap;
-        }
-        .url-badge:hover { background:#0369a1; }
-        .file-badge {
-            display:inline-block;
-            background:#7c3aed;
-            color:white;
-            padding:4px 8px;
-            border-radius:4px;
-            text-decoration:none;
-            font-size:12px;
-            white-space:nowrap;
-        }
-        .file-badge:hover { background:#6d28d9; }
-        .low { color:#22c55e; font-weight:bold; }
-        .medium { color:#facc15; font-weight:bold; }
-        .high { color:#ef4444; font-weight:bold; }
-        .pending { color:#facc15; font-weight:bold; }
-        .resolved { color:#22c55e; font-weight:bold; }
-        .success { background:#166534; padding:12px; border-radius:8px; margin-bottom:15px; color:#dcfce7; }
-    </style>
+    <title>CyberShield — SOC Admin Dashboard</title>
+    <link rel="stylesheet" href="static/css/style.css">
 </head>
 <body>
-<div class="container">
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="dashboard.php" class="brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9.5 12l2 2 4-4"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">CyberShield SOC</span>
+                <span class="brand-sub">Admin Operations Console</span>
+            </div>
+        </a>
+
+        <nav class="nav-links" aria-label="Admin Navigation">
+            <a class="nav-link" href="index.php">Public Portal</a>
+            <a class="nav-link" href="track.php">Track View</a>
+            <a class="nav-link active" href="dashboard.php">Dashboard</a>
+            <a class="nav-link nav-danger" href="logout.php">Logout</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page-wrap wide">
 
     <?php if ($flash): ?>
-        <div class="<?= htmlspecialchars($flash['type']) ?>"><?= htmlspecialchars($flash['message']) ?></div>
+        <div class="alert <?= htmlspecialchars($flash['type']) ?>" role="alert">
+            <div class="alert-body">
+                <span><?= $flash['type'] === 'success' ? '✓' : '!' ?></span>
+                <span><?= htmlspecialchars($flash['message']) ?></span>
+            </div>
+            <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>
+        </div>
     <?php endif; ?>
 
-    <div class="box">
-        <h1>Admin Dashboard</h1>
-        <a class="btn" href="index.php">Home</a>
-        <a class="btn danger" href="logout.php">Logout</a>
-    </div>
+    <section class="stats-grid" aria-label="Threat Summary Metrics">
+        <div class="stat-card">
+            <div>
+                <div class="stat-label">Total Reports</div>
+                <div class="stat-value"><?= $totalCount ?></div>
+            </div>
+            <div class="stat-icon cyan" aria-hidden="true">🛡️</div>
+        </div>
 
-    <div class="box">
-        <h2>Search and Filter Reports</h2>
+        <div class="stat-card">
+            <div>
+                <div class="stat-label">Pending Review</div>
+                <div class="stat-value"><?= $pendingCount ?></div>
+            </div>
+            <div class="stat-icon amber" aria-hidden="true">⏳</div>
+        </div>
 
-        <form method="GET" action="dashboard.php">
-            <input type="text" name="search" placeholder="Search name/email/type/url" value="<?= htmlspecialchars($search) ?>">
-            <select name="level">
+        <div class="stat-card">
+            <div>
+                <div class="stat-label">Resolved / Mitigated</div>
+                <div class="stat-value"><?= $resolvedCount ?></div>
+            </div>
+            <div class="stat-icon emerald" aria-hidden="true">✅</div>
+        </div>
+
+        <div class="stat-card">
+            <div>
+                <div class="stat-label">High Severity</div>
+                <div class="stat-value"><?= $highCount ?></div>
+            </div>
+            <div class="stat-icon red" aria-hidden="true">🚨</div>
+        </div>
+    </section>
+
+    <section class="card" style="margin-bottom: 22px;">
+        <div class="card-header" style="margin-bottom: 16px; padding-bottom: 12px;">
+            <div>
+                <h1 class="card-title">Search &amp; Filter Incidents</h1>
+                <p class="card-subtitle">Filter submitted threat reports by keyword, severity level, or investigation status.</p>
+            </div>
+            <span class="badge badge-type">Showing <?= count($reports) ?> of <?= $totalCount ?></span>
+        </div>
+
+        <form method="GET" action="dashboard.php" class="filter-bar">
+            <input
+                class="form-control search-input"
+                type="text"
+                name="search"
+                placeholder="Search reporter, email, threat type, URL, or description..."
+                value="<?= htmlspecialchars($search) ?>"
+            >
+
+            <select class="form-control select-input" name="level" aria-label="Threat Level">
                 <option value="">All Threat Levels</option>
                 <option value="Low" <?= $level === 'Low' ? 'selected' : '' ?>>Low</option>
                 <option value="Medium" <?= $level === 'Medium' ? 'selected' : '' ?>>Medium</option>
                 <option value="High" <?= $level === 'High' ? 'selected' : '' ?>>High</option>
             </select>
 
-            <select name="status">
+            <select class="form-control select-input" name="status" aria-label="Status">
                 <option value="">All Status</option>
                 <option value="Pending" <?= $status === 'Pending' ? 'selected' : '' ?>>Pending</option>
                 <option value="Resolved" <?= $status === 'Resolved' ? 'selected' : '' ?>>Resolved</option>
             </select>
 
-            <button type="submit">Search</button>
-            <a class="btn" href="dashboard.php">Reset</a>
+            <button class="btn btn-primary" type="submit">Apply Filters</button>
+            <a class="btn btn-secondary" href="dashboard.php">Reset</a>
         </form>
-    </div>
+    </section>
 
-    <div class="box">
-        <h2>Submitted Cyber Threat Reports</h2>
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Submitted Cyber Threat Reports</h2>
+                <p class="card-subtitle">Review threat URLs safely, inspect uploaded evidence, and update resolution state.</p>
+            </div>
+        </div>
 
-        <table>
-            <tr>
-                <th>ID</th>
-                <th>Reporter</th>
-                <th>Email</th>
-                <th>Threat Type</th>
-                <th>Level</th>
-                <th>Evidence / Link</th>
-                <th>Description</th>
-                <th>Status</th>
-                <th>Time</th>
-                <th>Action</th>
-            </tr>
-
-            <?php foreach ($reports as $r): ?>
-            <tr>
-                <td><?= htmlspecialchars($r['id']) ?></td>
-                <td><?= htmlspecialchars($r['reporter_name']) ?></td>
-                <td><?= htmlspecialchars($r['email']) ?></td>
-                <td><?= htmlspecialchars($r['threat_type']) ?></td>
-
-                <?php if ($r['threat_level'] === 'Low'): ?>
-                    <td class="low"><?= htmlspecialchars($r['threat_level']) ?></td>
-                <?php elseif ($r['threat_level'] === 'Medium'): ?>
-                    <td class="medium"><?= htmlspecialchars($r['threat_level']) ?></td>
-                <?php else: ?>
-                    <td class="high"><?= htmlspecialchars($r['threat_level']) ?></td>
-                <?php endif; ?>
-
-                <td>
-                    <div style="display:flex; flex-direction:column; gap:5px; align-items:center;">
-                        <?php if (!empty($r['threat_url'])): ?>
+        <div class="table-wrap">
+            <table class="soc-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Reporter</th>
+                        <th>Threat Type</th>
+                        <th>Severity</th>
+                        <th>Evidence / Link</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Reported At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (count($reports) === 0): ?>
+                        <tr>
+                            <td colspan="9">
+                                <div class="empty-state">
+                                    <strong>No reports found</strong>
+                                    <span>Try adjusting your search query or resetting the active filters.</span>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($reports as $r): ?>
                             <?php
-                            $targetUrl = $r['threat_url'];
-                            if (!str_starts_with($targetUrl, 'http://') && !str_starts_with($targetUrl, 'https://')) {
-                                $targetUrl = 'http://' . $targetUrl;
-                            }
+                                $levelClass = match ($r['threat_level']) {
+                                    'Low' => 'badge-low',
+                                    'Medium' => 'badge-medium',
+                                    default => 'badge-high',
+                                };
+                                $isResolved = ($r['status'] === 'Resolved');
                             ?>
-                            <a href="<?= htmlspecialchars($targetUrl) ?>" target="_blank" rel="noopener noreferrer" class="url-badge" title="<?= htmlspecialchars($r['threat_url']) ?>">🔗 Visit Link</a>
-                        <?php endif; ?>
-                        <?php if (!empty($r['evidence_file'])): ?>
-                            <a href="static/uploads/<?= htmlspecialchars($r['evidence_file']) ?>" target="_blank" class="file-badge" title="View Evidence">🖼️ View Evidence</a>
-                        <?php endif; ?>
-                        <?php if (empty($r['threat_url']) && empty($r['evidence_file'])): ?>
-                            <span style="color:#64748b; font-size:12px;">None</span>
-                        <?php endif; ?>
-                    </div>
-                </td>
+                            <tr>
+                                <td><span class="mono-id">#<?= htmlspecialchars($r['id']) ?></span></td>
+                                <td>
+                                    <div class="reporter-cell">
+                                        <span class="reporter-name"><?= htmlspecialchars($r['reporter_name']) ?></span>
+                                        <span class="reporter-email"><?= htmlspecialchars($r['email']) ?></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-type"><?= htmlspecialchars($r['threat_type']) ?></span>
+                                </td>
+                                <td>
+                                    <span class="badge <?= $levelClass ?>">
+                                        <span class="badge-dot"></span>
+                                        <?= htmlspecialchars($r['threat_level']) ?>
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="evidence-stack">
+                                        <?php if (!empty($r['threat_url'])): ?>
+                                            <?php
+                                            $targetUrl = $r['threat_url'];
+                                            if (!str_starts_with($targetUrl, 'http://') && !str_starts_with($targetUrl, 'https://')) {
+                                                $targetUrl = 'http://' . $targetUrl;
+                                            }
+                                            ?>
+                                            <a href="<?= htmlspecialchars($targetUrl) ?>" target="_blank" rel="noopener noreferrer" class="pill-link pill-url" title="<?= htmlspecialchars($r['threat_url']) ?>">🔗 Visit Link</a>
+                                        <?php endif; ?>
+                                        <?php if (!empty($r['evidence_file'])): ?>
+                                            <a href="static/uploads/<?= htmlspecialchars($r['evidence_file']) ?>" target="_blank" rel="noopener noreferrer" class="pill-link pill-file" title="View Evidence">🖼️ View Evidence</a>
+                                        <?php endif; ?>
+                                        <?php if (empty($r['threat_url']) && empty($r['evidence_file'])): ?>
+                                            <span style="color: var(--text-muted); font-size: 12px;">None</span>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="desc-cell"><?= htmlspecialchars($r['description']) ?></div>
+                                </td>
+                                <td>
+                                    <?php if ($isResolved): ?>
+                                        <span class="badge badge-resolved">
+                                            <span class="badge-dot"></span>
+                                            Resolved
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="badge badge-pending">
+                                            <span class="badge-dot"></span>
+                                            Pending
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="time-cell"><?= htmlspecialchars($r['report_time']) ?></td>
+                                <td>
+                                    <div class="action-btns">
+                                        <?php if (!$isResolved): ?>
+                                            <a class="btn btn-success btn-sm" href="resolve.php?id=<?= urlencode($r['id']) ?>">Resolve</a>
+                                        <?php endif; ?>
+                                        <a class="btn btn-danger btn-sm" href="delete.php?id=<?= urlencode($r['id']) ?>" onclick="return confirm('Are you sure you want to delete this report?');">Delete</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-                <td><?= htmlspecialchars($r['description']) ?></td>
-
-                <?php if ($r['status'] === 'Resolved'): ?>
-                    <td class="resolved"><?= htmlspecialchars($r['status']) ?></td>
-                <?php else: ?>
-                    <td class="pending"><?= htmlspecialchars($r['status']) ?></td>
-                <?php endif; ?>
-
-                <td><?= htmlspecialchars($r['report_time']) ?></td>
-                <td>
-                    <div class="action-btns">
-                        <a class="btn resolve" href="resolve.php?id=<?= urlencode($r['id']) ?>">Resolve</a>
-                        <a class="btn danger" href="delete.php?id=<?= urlencode($r['id']) ?>" onclick="return confirm('Are you sure you want to delete this report?');">Delete</a>
-                    </div>
-                </td>
-            </tr>
-            <?php endforeach; ?>
-        </table>
-
-        <?php if (count($reports) === 0): ?>
-            <p style="text-align:center; margin-top:20px; color:#94a3b8;">No report found.</p>
-        <?php endif; ?>
-    </div>
-
-</div>
+</main>
 </body>
 </html>

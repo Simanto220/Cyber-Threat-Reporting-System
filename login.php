@@ -27,36 +27,89 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login</title>
-    <style>
-        body { background:#0f172a; font-family:Arial, sans-serif; color:white; margin:0; }
-        .box { width:420px; box-sizing:border-box; margin:100px auto; background:#1e293b; padding:30px; border-radius:12px; box-shadow:0 5px 20px #000; }
-        h2 { color:#38bdf8; margin-top:0; }
-        input { width:100%; box-sizing:border-box; padding:12px; margin:10px 0; border:none; border-radius:8px; background:#334155; color:white; font-size:14px; }
-        button, .btn { background:#2563eb; color:white; padding:10px 18px; border:none; border-radius:8px; text-decoration:none; cursor:pointer; font-size:14px; }
-        button:hover { background:#1d4ed8; }
-        .error { color:#f87171; margin-top:10px; }
-        a { color:#38bdf8; text-decoration:none; font-size:14px; }
-        a:hover { text-decoration:underline; }
-    </style>
+    <title>CyberShield — Admin Login</title>
+    <link rel="stylesheet" href="static/css/style.css">
 </head>
 <body>
-<div class="box">
-    <h2>Admin Login</h2>
 
-    <form method="POST" action="login.php">
-        <input type="text" name="username" placeholder="Username" required>
-        <input type="password" name="password" placeholder="Password" required>
-        <button type="submit">Login</button>
-    </form>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a href="index.php" class="brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9.5 12l2 2 4-4"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">CyberShield SOC</span>
+                <span class="brand-sub">Threat Reporting Portal</span>
+            </div>
+        </a>
 
-    <?php if ($message !== ''): ?>
-        <p class="error"><?= htmlspecialchars($message) ?></p>
-    <?php endif; ?>
-
-    <div style="margin-top:15px;">
-        <a href="index.php">← Back to Home</a>
+        <nav class="nav-links" aria-label="Primary Navigation">
+            <a class="nav-link" href="index.php">Report Threat</a>
+            <a class="nav-link" href="track.php">Track Report</a>
+            <a class="nav-link active" href="login.php">Admin Login</a>
+        </nav>
     </div>
-</div>
+</header>
+
+<main class="auth-wrap">
+    <section class="auth-card">
+        <div class="auth-header">
+            <div class="auth-emblem" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+            </div>
+            <h1>SOC Admin Portal</h1>
+            <p>Sign in to review, triage, and resolve incident reports</p>
+        </div>
+
+        <?php if ($message !== ''): ?>
+            <div class="alert error" role="alert">
+                <div class="alert-body">
+                    <span>!</span>
+                    <span><?= htmlspecialchars($message) ?></span>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <form method="POST" action="login.php">
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label class="form-label" for="username">Username</label>
+                <input class="form-control" id="username" type="text" name="username" placeholder="Enter admin username" autocomplete="username" required>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label class="form-label" for="password">Password</label>
+                <div class="password-field">
+                    <input class="form-control" id="password" type="password" name="password" placeholder="Enter password" autocomplete="current-password" required style="padding-right: 60px;">
+                    <button type="button" class="password-toggle" id="toggle-pw" aria-label="Show password">Show</button>
+                </div>
+            </div>
+
+            <button class="btn btn-primary btn-block" type="submit">Sign In to Dashboard</button>
+        </form>
+
+        <div class="auth-footer">
+            <a href="index.php">&larr; Back to Public Threat Portal</a>
+        </div>
+    </section>
+</main>
+
+<script>
+    const pwInput = document.getElementById('password');
+    const toggleBtn = document.getElementById('toggle-pw');
+    if (pwInput && toggleBtn) {
+        toggleBtn.addEventListener('click', () => {
+            const isHidden = pwInput.type === 'password';
+            pwInput.type = isHidden ? 'text' : 'password';
+            toggleBtn.textContent = isHidden ? 'Hide' : 'Show';
+        });
+    }
+</script>
 </body>
 </html>
