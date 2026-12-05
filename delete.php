@@ -1,16 +1,16 @@
 <?php
 require_once __DIR__ . '/db.php';
-startAppSession();
+requireAdminSession();
 
-if (!isset($_SESSION['admin'])) {
-    header('Location: login.php');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+    setFlash("Invalid request or expired session token.", "error");
+    header('Location: dashboard.php');
     exit;
 }
 
-$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 if ($id) {
     $pdo = getDB();
-    // Optional: remove evidence file if exists
     $stmt = $pdo->prepare("SELECT evidence_file FROM reports WHERE id = ?");
     $stmt->execute([$id]);
     $row = $stmt->fetch();

@@ -1,6 +1,18 @@
 <?php
 require_once __DIR__ . '/db.php';
+startAppSession();
+
+if (isset($_GET['clear_reporter']) && $_GET['clear_reporter'] === '1') {
+    clearReporterCookie();
+    setFlash("Saved reporter details cleared from cookie.", "success");
+    header('Location: index.php');
+    exit;
+}
+
 $flash = getFlash();
+$savedReporter = getSavedReporter();
+$recentIds = getRecentReportIds();
+$csrfToken = getCsrfToken();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -89,7 +101,17 @@ $flash = getFlash();
             </div>
 
             <div class="quick-track-banner">
-                <p><strong>Already submitted a report?</strong><br>Check live investigation status with your ID or email.</p>
+                <div style="flex:1; min-width:200px;">
+                    <p><strong>Already submitted a report?</strong><br>Check live investigation status with your ID or email.</p>
+                    <?php if (!empty($recentIds)): ?>
+                        <div class="recent-chips" style="margin-top: 10px;">
+                            <span class="recent-label">Recent:</span>
+                            <?php foreach ($recentIds as $rid): ?>
+                                <a class="chip-link" href="track.php?query=<?= urlencode((string)$rid) ?>">#<?= htmlspecialchars((string)$rid) ?></a>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
                 <a class="btn btn-secondary btn-sm" href="track.php">Track Status &rarr;</a>
             </div>
         </section>
@@ -104,15 +126,45 @@ $flash = getFlash();
             </div>
 
             <form method="POST" action="submit.php" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+
                 <div class="form-grid">
                     <div class="form-group">
                         <label class="form-label" for="reporter_name">Reporter Name</label>
-                        <input class="form-control" id="reporter_name" type="text" name="reporter_name" placeholder="Enter your full name" required>
+                        <input
+                            class="form-control"
+                            id="reporter_name"
+                            type="text"
+                            name="reporter_name"
+                            placeholder="Enter your full name"
+                            value="<?= htmlspecialchars($savedReporter['name']) ?>"
+                            required
+                        >
                     </div>
 
                     <div class="form-group">
                         <label class="form-label" for="email">Email Address</label>
-                        <input class="form-control" id="email" type="email" name="email" placeholder="example@gmail.com" required>
+                        <input
+                            class="form-control"
+                            id="email"
+                            type="email"
+                            name="email"
+                            placeholder="example@gmail.com"
+                            value="<?= htmlspecialchars($savedReporter['email']) ?>"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group full">
+                        <div class="checkbox-row">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="remember_reporter" value="1" <?= $savedReporter['saved'] ? 'checked' : '' ?>>
+                                <span>Remember my name &amp; email on this device (Cookie)</span>
+                            </label>
+                            <?php if ($savedReporter['saved']): ?>
+                                <a class="text-link" href="index.php?clear_reporter=1">Clear saved info</a>
+                            <?php endif; ?>
+                        </div>
                     </div>
 
                     <div class="form-group">

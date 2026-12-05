@@ -2,25 +2,49 @@
 require_once __DIR__ . '/db.php';
 startAppSession();
 
-if (isset($_SESSION['admin'])) {
+if (isAdminLoggedIn()) {
     header('Location: dashboard.php');
     exit;
 }
 
+$flash = getFlash();
+$savedUsername = trim((string)($_COOKIE['cybershield_admin_user'] ?? ''));
+$rememberChecked = ($savedUsername !== '');
 $message = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
 
-    if ($username === 'admin' && $password === '12345') {
-        $_SESSION['admin'] = true;
-        setFlash("Admin logged in successfully.", "success");
-        header('Location: dashboard.php');
-        exit;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+        $message = "Invalid or expired form session. Please try again.";
     } else {
-        $message = "Invalid username or password";
+        $username = trim($_POST['username'] ?? '');
+        $password = trim($_POST['password'] ?? '');
+        $rememberUser = isset($_POST['remember_user']) && $_POST['remember_user'] === '1';
+
+        if ($username === 'admin' && $password === '12345') {
+            session_regenerate_id(true);
+            $_SESSION['admin'] = true;
+            $_SESSION['admin_username'] = $username;
+            $_SESSION['login_time'] = date('Y-m-d H:i:s');
+            $_SESSION['last_activity'] = time();
+
+            if ($rememberUser) {
+                setAppCookie('cybershield_admin_user', $username, 30);
+            } else {
+                clearAppCookie('cybershield_admin_user');
+            }
+
+            setFlash("Admin logged in successfully.", "success");
+            header('Location: dashboard.php');
+            exit;
+        } else {
+            $savedUsername = $username;
+            $rememberChecked = $rememberUser;
+            $message = "Invalid username or password";
+        }
     }
 }
+
+$csrfToken = getCsrfToken();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -68,6 +92,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p>Sign in to review, triage, and resolve incident reports</p>
         </div>
 
+        <?php if ($flash): ?>
+            <div class="alert <?= htmlspecialchars($flash['type']) ?>" role="alert">
+                <div class="alert-body">
+                    <span><?= $flash['type'] === 'success' ? '✓' : '!' ?></span>
+                    <span><?= htmlspecialchars($flash['message']) ?></span>
+                </div>
+            </div>
+        <?php endif; ?>
+
         <?php if ($message !== ''): ?>
             <div class="alert error" role="alert">
                 <div class="alert-body">
@@ -78,17 +111,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form method="POST" action="login.php">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+
             <div class="form-group" style="margin-bottom: 16px;">
                 <label class="form-label" for="username">Username</label>
-                <input class="form-control" id="username" type="text" name="username" placeholder="Enter admin username" autocomplete="username" required>
+                <input
+                    class="form-control"
+                    id="username"
+                    type="text"
+                    name="username"
+                    placeholder="Enter admin username"
+                    value="<?= htmlspecialchars($savedUsername) ?>"
+                    autocomplete="username"
+                    required
+                >
             </div>
 
-            <div class="form-group" style="margin-bottom: 20px;">
+            <div class="form-group" style="margin-bottom: 14px;">
                 <label class="form-label" for="password">Password</label>
                 <div class="password-field">
                     <input class="form-control" id="password" type="password" name="password" placeholder="Enter password" autocomplete="current-password" required style="padding-right: 60px;">
                     <button type="button" class="password-toggle" id="toggle-pw" aria-label="Show password">Show</button>
                 </div>
+            </div>
+
+            <div class="checkbox-row" style="margin-bottom: 20px;">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="remember_user" value="1" <?= $rememberChecked ? 'checked' : '' ?>>
+                    <span>Remember username (Cookie)</span>
+                </label>
             </div>
 
             <button class="btn btn-primary btn-block" type="submit">Sign In to Dashboard</button>

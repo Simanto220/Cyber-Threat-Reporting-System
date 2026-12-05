@@ -1,6 +1,16 @@
 <?php
 require_once __DIR__ . '/db.php';
+startAppSession();
 
+if (isset($_GET['clear_history']) && $_GET['clear_history'] === '1') {
+    clearRecentReportIds();
+    setFlash("Recent tracking history cleared from cookies.", "success");
+    header('Location: track.php');
+    exit;
+}
+
+$flash = getFlash();
+$recentIds = getRecentReportIds();
 $query = trim($_GET['query'] ?? '');
 $reports = [];
 
@@ -58,6 +68,16 @@ if ($query !== '') {
 
 <main class="page-wrap narrow">
 
+    <?php if ($flash): ?>
+        <div class="alert <?= htmlspecialchars($flash['type']) ?>" role="alert">
+            <div class="alert-body">
+                <span><?= $flash['type'] === 'success' ? '✓' : '!' ?></span>
+                <span><?= htmlspecialchars($flash['message']) ?></span>
+            </div>
+            <button type="button" class="alert-close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>
+        </div>
+    <?php endif; ?>
+
     <section class="card" style="margin-bottom: 24px;">
         <div class="eyebrow" style="margin-bottom: 14px;">Live Case Lookup</div>
         <h1 class="card-title" style="font-size: 24px;">Track Threat Report Status</h1>
@@ -76,6 +96,18 @@ if ($query !== '') {
             >
             <button class="btn btn-primary" type="submit">Check Status</button>
         </form>
+
+        <?php if (!empty($recentIds)): ?>
+            <div class="recent-strip">
+                <div class="recent-chips">
+                    <span class="recent-label">Your Recent Submissions (Cookie):</span>
+                    <?php foreach ($recentIds as $rid): ?>
+                        <a class="chip-link" href="track.php?query=<?= urlencode((string)$rid) ?>">#<?= htmlspecialchars((string)$rid) ?></a>
+                    <?php endforeach; ?>
+                </div>
+                <a class="text-link" href="track.php?clear_history=1">Clear history</a>
+            </div>
+        <?php endif; ?>
     </section>
 
     <?php if ($query !== ''): ?>

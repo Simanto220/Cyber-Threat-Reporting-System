@@ -1,13 +1,11 @@
 <?php
 require_once __DIR__ . '/db.php';
-startAppSession();
-
-if (!isset($_SESSION['admin'])) {
-    header('Location: login.php');
-    exit;
-}
+requireAdminSession();
 
 $flash = getFlash();
+$csrfToken = getCsrfToken();
+$adminUser = (string)($_SESSION['admin_username'] ?? 'admin');
+$loginTime = (string)($_SESSION['login_time'] ?? date('Y-m-d H:i:s'));
 
 $search = trim($_GET['search'] ?? '');
 $level = trim($_GET['level'] ?? '');
@@ -83,6 +81,10 @@ $reports = $stmt->fetchAll();
         </a>
 
         <nav class="nav-links" aria-label="Admin Navigation">
+            <span class="session-pill" title="Active Admin Session">
+                <span class="pulse-dot"></span>
+                <?= htmlspecialchars($adminUser) ?> &bull; Since <?= htmlspecialchars(substr($loginTime, 11, 5)) ?>
+            </span>
             <a class="nav-link" href="index.php">Public Portal</a>
             <a class="nav-link" href="track.php">Track View</a>
             <a class="nav-link active" href="dashboard.php">Dashboard</a>
@@ -237,12 +239,16 @@ $reports = $stmt->fetchAll();
                                     <div class="evidence-stack">
                                         <?php if (!empty($r['threat_url'])): ?>
                                             <?php
-                                            $targetUrl = $r['threat_url'];
-                                            if (!str_starts_with($targetUrl, 'http://') && !str_starts_with($targetUrl, 'https://')) {
-                                                $targetUrl = 'http://' . $targetUrl;
-                                            }
+                                            $rawUrl = trim($r['threat_url']);
+                                            $candidateUrl = preg_match('#^https?://#i', $rawUrl) ? $rawUrl : ('http://' . $rawUrl);
+                                            $parsedScheme = parse_url($candidateUrl, PHP_URL_SCHEME);
+                                            $isSafeHttpUrl = in_array(strtolower((string)$parsedScheme), ['http', 'https'], true) && filter_var($candidateUrl, FILTER_VALIDATE_URL);
                                             ?>
-                                            <a href="<?= htmlspecialchars($targetUrl) ?>" target="_blank" rel="noopener noreferrer" class="pill-link pill-url" title="<?= htmlspecialchars($r['threat_url']) ?>">🔗 Visit Link</a>
+                                            <?php if ($isSafeHttpUrl): ?>
+                                                <a href="<?= htmlspecialchars($candidateUrl) ?>" target="_blank" rel="noopener noreferrer" class="pill-link pill-url" title="<?= htmlspecialchars($rawUrl) ?>">🔗 Visit Link</a>
+                                            <?php else: ?>
+                                                <span class="pill-link pill-url" title="<?= htmlspecialchars($rawUrl) ?>"><?= htmlspecialchars($rawUrl) ?></span>
+                                            <?php endif; ?>
                                         <?php endif; ?>
                                         <?php if (!empty($r['evidence_file'])): ?>
                                             <a href="static/uploads/<?= htmlspecialchars($r['evidence_file']) ?>" target="_blank" rel="noopener noreferrer" class="pill-link pill-file" title="View Evidence">🖼️ View Evidence</a>
@@ -272,9 +278,17 @@ $reports = $stmt->fetchAll();
                                 <td>
                                     <div class="action-btns">
                                         <?php if (!$isResolved): ?>
-                                            <a class="btn btn-success btn-sm" href="resolve.php?id=<?= urlencode($r['id']) ?>">Resolve</a>
+                                            <form method="POST" action="resolve.php">
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+                                                <input type="hidden" name="id" value="<?= htmlspecialchars((string)$r['id']) ?>">
+                                                <button class="btn btn-success btn-sm" type="submit">Resolve</button>
+                                            </form>
                                         <?php endif; ?>
-                                        <a class="btn btn-danger btn-sm" href="delete.php?id=<?= urlencode($r['id']) ?>" onclick="return confirm('Are you sure you want to delete this report?');">Delete</a>
+                                        <form method="POST" action="delete.php" onsubmit="return confirm('Are you sure you want to delete this report?');">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+                                            <input type="hidden" name="id" value="<?= htmlspecialchars((string)$r['id']) ?>">
+                                            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                        </form>
                                     </div>
                                 </td>
                             </tr>
